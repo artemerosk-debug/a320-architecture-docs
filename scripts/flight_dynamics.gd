@@ -166,7 +166,9 @@ func step(delta: float, controls: Dictionary) -> void:
             if on_ground:
                 effective_elevator = clampf(-pitch_angle * 1.1 - angular_velocity.x * 0.5, -0.25, 0.25)
             else:
-                var target_cl := (MASS * G * 1.08) / maxf(dynamic_pressure * WING_AREA, 2000.0)
+                var thrust_world: Vector3 = attitude * thrust_body
+                var required_lift := maxf(MASS * G - thrust_world.y, MASS * G * 0.75)
+                var target_cl := required_lift / maxf(dynamic_pressure * WING_AREA * cos(alpha), 2000.0)
                 var target_alpha := clampf((target_cl - 0.20 - 0.90 * flap_fraction) / 5.2, deg_to_rad(1.5), deg_to_rad(13.0))
                 var trim_elevator := target_alpha * 1.125
                 effective_elevator = clampf(trim_elevator + (target_alpha - alpha) * 1.8 - angular_velocity.x * 0.52, -0.35, 0.45)

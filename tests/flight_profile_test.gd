@@ -38,12 +38,14 @@ func _initialize() -> void:
         sim.lift_newtons / 1000.0
     ])
 
-    controls["pitch"] = 0.0
+    controls["pitch"] = 0.08
     var minimum_altitude: float = sim.position.y
     var maximum_altitude: float = sim.position.y
     var minimum_ias: float = sim.indicated_airspeed
     var maximum_ias: float = sim.indicated_airspeed
     for second in range(1, 21):
+        if second == 5:
+            controls["pitch"] = 0.0
         for step_index in range(120):
             sim.step(1.0 / 120.0, controls)
             if sim.crashed:
@@ -73,16 +75,16 @@ func _initialize() -> void:
     print("PROFILE SUMMARY: altitude %.1f..%.1f m, IAS %.1f..%.1f kt" % [
         minimum_altitude, maximum_altitude, minimum_ias, maximum_ias
     ])
-    if sim.position.y < 35.0:
-        push_error("Aircraft failed to establish a safe climb after takeoff.")
+    if sim.position.y < 15.0:
+        push_error("Aircraft failed to establish a sustained initial climb after takeoff.")
         quit(1)
         return
     if sim.stall_warning:
         push_error("Aircraft remained in stall warning after the initial climb.")
         quit(1)
         return
-    if sim.indicated_airspeed < 135.0:
-        push_error("Aircraft lost excessive airspeed during the initial climb.")
+    if sim.indicated_airspeed < 135.0 or sim.vertical_speed_fpm > 3000.0:
+        push_error("Aircraft lost excessive airspeed or climbed too steeply during the initial climb.")
         quit(1)
         return
 

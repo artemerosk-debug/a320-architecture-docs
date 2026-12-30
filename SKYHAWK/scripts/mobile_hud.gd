@@ -64,11 +64,11 @@ func _draw() -> void:
 	_draw_button(Rect2(Vector2(w - 210, 88), Vector2(76, 52)), "BRAKE", Color(1.0,0.55,0.25) if brakes_active else white)
 
 func _draw_panel(rect: Rect2, color: Color, outline: Color) -> void:
-	draw_rect(rect, color, true, 12.0)
+	draw_rect(rect, color, true)
 	draw_rect(rect, outline, false, 2.0, true)
 
 func _draw_button(rect: Rect2, label: String, color: Color) -> void:
-	draw_rect(rect, Color(0.015, 0.07, 0.11, 0.72), true, 8.0)
+	draw_rect(rect, Color(0.015, 0.07, 0.11, 0.72), true)
 	draw_rect(rect, color, false, 1.8, true)
 	draw_string(ThemeDB.fallback_font, rect.position + Vector2(0, rect.size.y * 0.62), label, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 14, color)
 

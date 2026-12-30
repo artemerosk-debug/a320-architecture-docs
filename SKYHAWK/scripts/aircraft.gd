@@ -1,6 +1,8 @@
 class_name SkyhawkAircraft
 extends RigidBody3D
 
+const FlightModel = preload("res://scripts/flight_model.gd")
+
 @export var wing_area: float = 16.2
 @export var max_thrust: float = 18500.0
 @export var control_authority: float = 1.0
@@ -38,24 +40,17 @@ func _physics_process(delta: float) -> void:
 	airspeed = linear_velocity.length()
 	vertical_speed = linear_velocity.y
 	var forward_speed := maxf(-local_velocity.z, 0.1)
-	angle_of_attack = atan2(-local_velocity.y, forward_speed)
+	angle_of_attack = FlightModel.angle_of_attack(local_velocity)
 
 	var altitude := maxf(global_position.y, 0.0)
 	var density := 1.225 * exp(-altitude / 8500.0)
-	var dynamic_pressure := 0.5 * density * airspeed * airspeed
-
-	var stall_angle := deg_to_rad(15.0)
-	var cl := 0.28 + 4.7 * angle_of_attack
-	if absf(angle_of_attack) > stall_angle:
-		var stall_factor := clampf(1.0 - (absf(angle_of_attack) - stall_angle) * 2.2, 0.22, 1.0)
-		cl *= stall_factor
-	cl = clampf(cl, -0.85, 1.45)
-	cl += flaps * 0.38
+	var dynamic_pressure := FlightModel.dynamic_pressure(airspeed, density)
+	var cl := FlightModel.lift_coefficient(angle_of_attack, flaps)
 
 	var lift := dynamic_pressure * wing_area * cl
-	var lift_direction := Vector3.RIGHT.cross(local_velocity).normalized() if airspeed > 0.5 else Vector3.UP
+	var lift_direction := FlightModel.lift_direction(local_velocity)
 	var local_lift := lift_direction * lift
-	var cd := 0.032 + 0.055 * cl * cl + flaps * 0.045
+	var cd := FlightModel.drag_coefficient(cl, flaps)
 	var drag := dynamic_pressure * wing_area * cd
 	var local_drag := -local_velocity.normalized() * drag if airspeed > 0.5 else Vector3.ZERO
 

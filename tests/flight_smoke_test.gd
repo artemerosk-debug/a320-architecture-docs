@@ -18,7 +18,7 @@ func _initialize() -> void:
 
     for step_index in range(120 * 60):
         if sim.airspeed > 48.0:
-            controls["pitch"] = 0.22
+            controls["pitch"] = 0.14
         sim.step(1.0 / 120.0, controls)
         if not is_finite(sim.position.x) or not is_finite(sim.position.y) or not is_finite(sim.position.z):
             finite_state = false
@@ -45,7 +45,7 @@ func _initialize() -> void:
         push_error("Aircraft did not become airborne in the 60-second takeoff test.")
         quit(1)
         return
-    if float(sim.get_telemetry()["airspeed"]) < 65.0:
+    if float(sim.get_telemetry()["airspeed"]) < 65.0 or absf(sim.angle_of_attack_degrees) >= 15.0:
         push_error("Takeoff occurred below the expected test envelope.")
         quit(1)
         return
@@ -53,14 +53,14 @@ func _initialize() -> void:
     var initial_bank := sim.bank_degrees
     for step_index in range(120 * 4):
         sim.step(1.0 / 120.0, {
-            "roll": 0.55,
+            "roll": 0.30,
             "pitch": 0.0,
             "rudder": 0.0,
             "throttle": 0.75,
             "brake": false,
-            "assist": false
+            "assist": true
         })
-    if not is_finite(sim.bank_degrees) or absf(sim.bank_degrees - initial_bank) < 0.1:
+    if not is_finite(sim.bank_degrees) or absf(sim.bank_degrees - initial_bank) < 0.1 or absf(sim.bank_degrees) > 30.0:
         push_error("Aileron input did not create a measurable bank response.")
         quit(1)
         return

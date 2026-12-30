@@ -15,7 +15,7 @@ const RUNWAY_HALF_WIDTH := 43.0
 const RUNWAY_HALF_LENGTH := 1710.0
 const STALL_ALPHA := deg_to_rad(15.0)
 const TAKEOFF_SPEED := 72.0
-const INERTIA := Vector3(6.7e6, 5.6e6, 1.65e6)
+const INERTIA := Vector3(6.7e6, 5.6e6, 5.6e6)
 
 var position := Vector3(0.0, GEAR_HEIGHT, 1200.0)
 var attitude := Quaternion.IDENTITY
@@ -162,12 +162,17 @@ func step(delta: float, controls: Dictionary) -> void:
         if absf(roll_input) < 0.06:
             effective_aileron = clampf(-bank_angle * 1.25 - angular_velocity.z * 0.50, -0.45, 0.45)
         if absf(pitch_input) < 0.06:
-            effective_elevator = clampf((deg_to_rad(3.0) - pitch_angle) * 1.1 - angular_velocity.x * 0.42, -0.35, 0.35)
+            if on_ground:
+                effective_elevator = clampf(-pitch_angle * 1.1 - angular_velocity.x * 0.5, -0.25, 0.25)
+            else:
+                var target_cl := (MASS * G * 1.10) / maxf(dynamic_pressure * WING_AREA, 2000.0)
+                var target_alpha := clampf((target_cl - 0.20 - 0.90 * flap_fraction) / 5.2, deg_to_rad(1.5), deg_to_rad(13.0))
+                effective_elevator = clampf((target_alpha - alpha) * 1.6 - angular_velocity.x * 0.6, -0.35, 0.35)
 
     var safe_speed := maxf(speed, 22.0)
     var pitch_moment_coefficient := -0.72 * alpha + 0.64 * effective_elevator - 4.8 * angular_velocity.x * MEAN_CHORD / (2.0 * safe_speed)
     var yaw_moment_coefficient := -0.13 * beta - 0.14 * rudder_input - 0.78 * angular_velocity.y * WING_SPAN / (2.0 * safe_speed)
-    var roll_moment_coefficient := -0.12 * effective_aileron - 0.08 * beta - 0.68 * angular_velocity.z * WING_SPAN / (2.0 * safe_speed)
+    var roll_moment_coefficient := -0.03 * effective_aileron - 0.08 * beta - 1.0 * angular_velocity.z * WING_SPAN / (2.0 * safe_speed)
     var moments := Vector3(
         dynamic_pressure * WING_AREA * MEAN_CHORD * pitch_moment_coefficient,
         dynamic_pressure * WING_AREA * WING_SPAN * yaw_moment_coefficient,
@@ -218,7 +223,7 @@ func _update_ground_contact(lift_world: Vector3, speed: float, dt: float) -> voi
         var horizontal_velocity := Vector3(velocity.x, 0.0, velocity.z)
         var along_speed := horizontal_velocity.dot(ground_forward)
         var lateral_speed := horizontal_velocity.dot(ground_right)
-        along_speed = move_toward(along_speed, 0.0, 0.34 * G * dt)
+        along_speed = move_toward(along_speed, 0.0, 0.018 * G * dt)
         if brakes:
             along_speed = move_toward(along_speed, 0.0, 5.2 * dt)
         lateral_speed = move_toward(lateral_speed, 0.0, 2.4 * dt)

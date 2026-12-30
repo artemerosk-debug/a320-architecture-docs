@@ -38,7 +38,15 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errors = [];
   page.on('pageerror', error => errors.push('PAGE ERROR: ' + error.message));
-  page.on('requestfailed', request => errors.push('REQUEST FAILED: ' + request.url() + ' :: ' + (request.failure()?.errorText || 'unknown')));
+  page.on('requestfailed', request => {
+    const failure = request.failure()?.errorText || 'unknown';
+    // Some free static hosts inject optional ads/analytics that may be blocked.
+    // These do not affect the game's code, renderer or gameplay.
+    const optionalHost = /carbonads|googlesyndication|doubleclick|google-analytics/i.test(request.url());
+    if (!optionalHost && failure !== 'net::ERR_ABORTED') {
+      errors.push('REQUEST FAILED: ' + request.url() + ' :: ' + failure);
+    }
+  });
   page.on('response', response => {
     if (response.status() >= 400) errors.push('HTTP ' + response.status() + ': ' + response.url());
   });

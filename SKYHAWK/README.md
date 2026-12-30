@@ -32,7 +32,7 @@ Desktop development fallback:
 
 ## Important status
 
-This is the initial vertical-slice foundation, not a finished simulator. The aerodynamic model and ground interaction require engine execution and iterative calibration. The current source has not yet been run in the Godot editor or on a physical Android device.
+This is the initial vertical-slice foundation, not a finished simulator. Godot 4.8 headless project import and scene startup have passed in GitHub Actions. The aerodynamic model and ground interaction still require iterative calibration. Physical Android touch behavior and performance have not yet been tested on a device.
 
 ## License
 

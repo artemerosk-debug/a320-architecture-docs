@@ -38,7 +38,7 @@ func _physics_process(delta: float) -> void:
 	airspeed = linear_velocity.length()
 	vertical_speed = linear_velocity.y
 	var forward_speed := maxf(-local_velocity.z, 0.1)
-	angle_of_attack = atan2(local_velocity.y, forward_speed)
+	angle_of_attack = atan2(-local_velocity.y, forward_speed)
 
 	var altitude := maxf(global_position.y, 0.0)
 	var density := 1.225 * exp(-altitude / 8500.0)
@@ -53,7 +53,8 @@ func _physics_process(delta: float) -> void:
 	cl += flaps * 0.38
 
 	var lift := dynamic_pressure * wing_area * cl
-	var local_lift := Vector3(0.0, lift, 0.0)
+	var lift_direction := Vector3.RIGHT.cross(local_velocity).normalized() if airspeed > 0.5 else Vector3.UP
+	var local_lift := lift_direction * lift
 	var cd := 0.032 + 0.055 * cl * cl + flaps * 0.045
 	var drag := dynamic_pressure * wing_area * cd
 	var local_drag := -local_velocity.normalized() * drag if airspeed > 0.5 else Vector3.ZERO
@@ -67,7 +68,7 @@ func _physics_process(delta: float) -> void:
 	var pitch_torque := pitch_input * 5200.0 * speed_factor * control_authority
 	var roll_torque := roll_input * 7200.0 * speed_factor * control_authority
 	var yaw_torque := yaw_input * 2600.0 * speed_factor * control_authority
-	var local_torque := Vector3(pitch_torque, yaw_torque, -roll_torque)
+	var local_torque := Vector3(pitch_torque, -yaw_torque, -roll_torque)
 	apply_torque(global_basis * local_torque)
 
 	if gear_down and global_position.y < 3.2 and airspeed > 3.0:

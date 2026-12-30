@@ -48,6 +48,12 @@ try {
 
   const response = await page.goto(targetUrl || 'http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded' });
   assert.equal(response.status(), 200, 'game page responds');
+  if (targetUrl && (await page.title()).includes('External Content Notice')) {
+    const continueLink = page.getByText('Open the page', { exact: true });
+    assert.equal(await continueLink.count(), 1, 'raw-host safety notice offers its continue link');
+    await continueLink.click();
+    await page.waitForLoadState('domcontentloaded');
+  }
   let gameFrame = page.mainFrame();
   try {
     await page.waitForFunction(() => document.querySelectorAll('iframe').length > 0, undefined, { timeout: 10000 }).catch(() => {});

@@ -1,4 +1,5 @@
 name: SKYHAWK Godot validation
+# Headless validation includes flight-model and landing-gear integration tests.
 
 on:
   push:

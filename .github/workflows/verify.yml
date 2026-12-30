@@ -1,0 +1,35 @@
+name: SKYHAWK Verification
+
+on:
+  push:
+    branches:
+      - skyhawk-dev
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Godot 4.8 headless checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Download official Godot 4.8 stable
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/godot"
+          curl --fail --location --retry 3 "https://downloads.godotengine.org/?flavor=stable&platform=linux.64&slug=linux.x86_64.zip&version=4.8" --output "$RUNNER_TEMP/godot/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot/godot.zip" -d "$RUNNER_TEMP/godot"
+          BIN="$(find "$RUNNER_TEMP/godot" -maxdepth 2 -type f -name 'Godot*linux*' | head -n 1)"
+          test -n "$BIN"
+          chmod +x "$BIN"
+          echo "GODOT_BIN=$BIN" >> "$GITHUB_ENV"
+          "$BIN" --version
+      - name: Parse project and import resources
+        run: "$GODOT_BIN" --headless --path . --editor --quit
+      - name: Run flight-model smoke test
+        run: "$GODOT_BIN" --headless --path . --script res://tests/flight_smoke_test.gd

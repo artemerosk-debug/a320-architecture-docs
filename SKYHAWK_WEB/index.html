@@ -340,7 +340,7 @@ function updatePhysics(dt){
   if(Math.abs(vel.y)>10||speed>108){failFlight('The landing impact exceeded the safe structural envelope.');return;}
   if(!runwayZone&&speed>34){failFlight('The aircraft left the runway environment at an unsafe speed.');return;}
   pos.y=groundY;vel.y=Math.max(0,vel.y);
-  const decel=brakes?(runwayZone?5.8:3):(runwayZone?.16:.72);
+  const decel=brakes?(runwayZone?5.8:3):(runwayZone ? .16 : .72);
   vel.x*=Math.exp(-2.4*dt);vel.z*=Math.exp(-decel*dt);onGround=true;
  }
  pos.addScaledVector(vel,dt);if(pos.y>8)airborneOnce=true;
@@ -411,7 +411,7 @@ function setupControls(){
  pointerControl(rudderEl,e=>{rp=e.pointerId;updateRudder(e);},e=>{if(e.pointerId===rp)updateRudder(e);},e=>{if(e.pointerId===rp){rp=null;rudder=0;updateControlVisuals();}});
  $('viewBtn').onclick=()=>{cameraMode=(cameraMode+1)%3;$('viewBtn').textContent=['VIEW 3','VIEW WIDE','COCKPIT'][cameraMode];};
  $('gearBtn').onclick=()=>{gearDown=!gearDown;gearGroup.visible=gearDown;updateControlVisuals();};
- $('flapBtn').onclick=()=>{flaps=flaps===0?.5:flaps===.5?1:0;updateControlVisuals();};
+ $('flapBtn').onclick=()=>{flaps=flaps===0 ? .5 : flaps===.5 ? 1 : 0;updateControlVisuals();};
  $('brakeBtn').onclick=()=>{brakes=!brakes;updateControlVisuals();};
  $('pauseBtn').onclick=()=>{if(!running)return;paused=true;running=false;showOverlay('FLIGHT CONTROL / PAUSED','FLIGHT PAUSED','SIMULATION ON HOLD','Your aircraft is held at the current flight state. Resume when ready, or restart the sortie.','RESUME FLIGHT','RESTART CIRCUIT');};
  $('primary').onclick=()=>{if(!engineAudio)initAudio();if($('primary').textContent==='RESUME FLIGHT'){paused=false;$('overlay').style.display='none';$('hud').style.display='block';running=true;updateAudio();}else resetFlight('circuit');};

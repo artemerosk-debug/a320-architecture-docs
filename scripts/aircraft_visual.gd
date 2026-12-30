@@ -60,6 +60,67 @@ func _cylinder(parent: Node3D, radius: float, height: float, at: Vector3, materi
     mesh.radial_segments = 24
     return _mesh(mesh, material, parent, at, Vector3.ONE, rotation_value)
 
+func _wing_point(span_position: float, chord_fraction: float, upper: bool) -> Vector3:
+    var eta := absf(span_position) / 17.9
+    var chord := lerpf(7.3, 2.65, eta)
+    var leading_edge_z := -2.5 + eta * 5.2
+    var x := clampf(chord_fraction, 0.001, 0.999)
+    var thickness_ratio := 5.0 * 0.12 * (
+        0.2969 * sqrt(x) - 0.1260 * x - 0.3516 * x * x +
+        0.2843 * x * x * x - 0.1015 * x * x * x * x
+    )
+    var camber := 0.02
+    var camber_position := 0.40
+    var mean_line := 0.0
+    if x < camber_position:
+        mean_line = camber / (camber_position * camber_position) * (2.0 * camber_position * x - x * x)
+    else:
+        mean_line = camber / pow(1.0 - camber_position, 2.0) * (
+            1.0 - 2.0 * camber_position + 2.0 * camber_position * x - x * x
+        )
+    var local_y := mean_line * chord
+    var half_thickness := thickness_ratio * chord * 0.5
+    var y := local_y + (half_thickness if upper else -half_thickness)
+    var dihedral := 0.10 + eta * 0.42
+    return Vector3(span_position, y + dihedral, leading_edge_z + chord * x)
+
+func _make_wing_mesh() -> Mesh:
+    var surface := SurfaceTool.new()
+    surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+    const SPAN_STEPS := 36
+    const CHORD_STEPS := 12
+    for span_index in range(SPAN_STEPS):
+        var x0 := lerpf(-17.9, 17.9, float(span_index) / float(SPAN_STEPS))
+        var x1 := lerpf(-17.9, 17.9, float(span_index + 1) / float(SPAN_STEPS))
+        for chord_index in range(CHORD_STEPS):
+            var c0 := float(chord_index) / float(CHORD_STEPS)
+            var c1 := float(chord_index + 1) / float(CHORD_STEPS)
+
+            var upper_00 := _wing_point(x0, c0, true)
+            var upper_01 := _wing_point(x0, c1, true)
+            var upper_10 := _wing_point(x1, c0, true)
+            var upper_11 := _wing_point(x1, c1, true)
+            surface.add_vertex(upper_00)
+            surface.add_vertex(upper_01)
+            surface.add_vertex(upper_10)
+            surface.add_vertex(upper_01)
+            surface.add_vertex(upper_11)
+            surface.add_vertex(upper_10)
+
+            var lower_00 := _wing_point(x0, c0, false)
+            var lower_01 := _wing_point(x0, c1, false)
+            var lower_10 := _wing_point(x1, c0, false)
+            var lower_11 := _wing_point(x1, c1, false)
+            surface.add_vertex(lower_00)
+            surface.add_vertex(lower_10)
+            surface.add_vertex(lower_01)
+            surface.add_vertex(lower_01)
+            surface.add_vertex(lower_10)
+            surface.add_vertex(lower_11)
+
+    surface.generate_normals()
+    return surface.commit()
+
 func _build_aircraft() -> void:
     var white := _mat(Color(0.88, 0.91, 0.93), 0.28, 0.34)
     var belly := _mat(Color(0.12, 0.17, 0.21), 0.36, 0.48)
@@ -81,11 +142,35 @@ func _build_aircraft() -> void:
     _sphere(self, Vector3(0.0, -0.62, 13.2), Vector3(1.50, 1.12, 4.0), belly)
     _sphere(self, Vector3(0.0, 1.18, -12.8), Vector3(1.30, 0.46, 2.6), glass)
 
+    # Passenger cabin windows and a restrained teal fuselage stripe.
+    for side in [-1.0, 1.0]:
+        for window_index in range(12):
+            var window_z := -8.0 + float(window_index) * 1.55
+            _sphere(self, Vector3(side * 1.62, 0.48, window_z), Vector3(0.07, 0.12, 0.17), glass)
+        _box(Vector3(0.045, 0.075, 19.0), teal, self, Vector3(side * 1.66, 0.02, 1.2))
+
+    # A basic but visible instrument panel behind the forward glazing.
+    _box(Vector3(3.25, 0.92, 0.42), belly, self, Vector3(0.0, 0.24, -8.55))
+    var display_blue := _mat(Color(0.018, 0.21, 0.27), 0.22, 0.22)
+    var display_green := _mat(Color(0.035, 0.25, 0.19), 0.18, 0.26)
+    var display_glow := _mat(Color(0.10, 0.56, 0.62), 0.08, 0.24)
+    for display_index in range(3):
+        var display_x := -1.05 + float(display_index) * 1.05
+        var display_material: Material = display_blue if display_index != 1 else display_green
+        _box(Vector3(0.82, 0.52, 0.055), display_material, self, Vector3(display_x, 0.34, -8.30))
+        _box(Vector3(0.68, 0.035, 0.025), display_glow, self, Vector3(display_x, 0.10, -8.265))
+    _box(Vector3(0.94, 0.28, 1.08), belly, self, Vector3(0.0, -0.02, -6.95))
+    _cylinder(self, 0.07, 0.62, Vector3(0.0, 0.45, -6.58), metal)
+    _box(Vector3(0.58, 0.09, 0.10), navy, self, Vector3(0.0, 0.76, -6.58))
+
+
     # Main wing and lower aerodynamic fairing.
-    _box(self, Vector3(35.8, 0.44, 6.9), Vector3(0.0, -0.05, 0.0), white, Vector3(0.0, 0.0, 0.07))
-    _box(self, Vector3(31.5, 0.08, 3.9), Vector3(0.0, -0.31, 0.85), belly, Vector3(0.0, 0.0, 0.07))
+    var main_wing_mesh := _make_wing_mesh()
+    _mesh(main_wing_mesh, white, self, Vector3(0.0, 0.0, 0.0))
+    _box(self, Vector3(31.0, 0.10, 3.2), Vector3(0.0, -0.31, 0.95), belly, Vector3(0.0, 0.0, 0.07))
     for side in [-1.0, 1.0]:
         _box(self, Vector3(0.20, 1.0, 2.45), Vector3(side * 17.45, 0.64, -2.75), teal)
+        _box(self, Vector3(0.24, 2.2, 2.4), Vector3(side * 17.72, 1.56, 3.65), navy, Vector3(0.0, 0.0, -side * 0.10))
         _box(self, Vector3(5.2, 0.18, 1.2), Vector3(side * 11.6, -0.05, 2.75), navy)
 
     # Tail plane and vertical stabilizer.
@@ -97,6 +182,7 @@ func _build_aircraft() -> void:
     for side in [-1.0, 1.0]:
         var engine := Node3D.new()
         engine.position = Vector3(side * 7.25, -1.15, 0.55)
+        _box(self, Vector3(1.9, 1.35, 3.4), Vector3(side * 7.25, -0.54, 0.45), belly, Vector3(0.0, 0.0, -side * 0.08))
         add_child(engine)
         var nacelle := CapsuleMesh.new()
         nacelle.radius = 1.20

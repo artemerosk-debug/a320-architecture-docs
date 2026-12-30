@@ -50,7 +50,7 @@ func _initialize() -> void:
         quit(1)
         return
 
-    var initial_bank := sim.bank_degrees
+    var initial_bank: float = sim.bank_degrees
     for step_index in range(120 * 4):
         sim.step(1.0 / 120.0, {
             "roll": 0.30,

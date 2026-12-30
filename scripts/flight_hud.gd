@@ -51,10 +51,10 @@ func _layout() -> Dictionary:
     var joystick_center := Vector2(clampf(w * 0.16, 86.0, 124.0), h - maxf(joystick_radius, 62.0) - 72.0)
     var rail_width := 28.0
     var throttle_rect := Rect2(w - rail_width - 24.0, h * 0.30, rail_width, h * 0.38)
-    var button_width := clampf(w * 0.145, 52.0, 72.0)
+    var button_width := clampf(w * 0.11, 42.0, 64.0)
     var button_height := 42.0
-    var gap := 9.0
-    var center_x := w * 0.53
+    var gap := 8.0
+    var center_x := w * 0.55
     var row_one_y := h - 58.0
     var row_two_y := h - 108.0
     var gear_rect := Rect2(center_x - button_width - gap, row_one_y - button_height, button_width, button_height)

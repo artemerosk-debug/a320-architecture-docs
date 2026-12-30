@@ -5,9 +5,9 @@ const AircraftVisual = preload("res://scripts/aircraft_visual.gd")
 const FlightHud = preload("res://scripts/flight_hud.gd")
 
 var flight = FlightDynamics.new()
-var aircraft: Node3D
+var aircraft
 var camera: Camera3D
-var hud: Control
+var hud
 var camera_mode := 0
 var current_controls := {
     "roll": 0.0,

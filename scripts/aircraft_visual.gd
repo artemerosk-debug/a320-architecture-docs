@@ -18,7 +18,7 @@ func update_animation(engine_percent: float, flap_degrees: int, controls: Dictio
         node.rotation.x = flap_angle
     var aileron_input := clampf(float(controls.get("roll", 0.0)), -1.0, 1.0)
     for index in range(aileron_nodes.size()):
-        aileron_nodes[index].rotation.z = deg_to_rad(13.0) * aileron_input * (1.0 if index == 0 else -1.0)
+        aileron_nodes[index].rotation.x = deg_to_rad(13.0) * aileron_input * (1.0 if index == 0 else -1.0)
 
 func set_gear_visible(is_down: bool) -> void:
     if gear_group != null:
@@ -109,7 +109,10 @@ func _build_aircraft() -> void:
         fan.position = Vector3(0.0, 0.0, -3.22)
         _cylinder(fan, 0.12, 0.10, Vector3.ZERO, metal, Vector3(PI / 2.0, 0.0, 0.0))
         for blade_index in range(12):
-            _box(fan, Vector3(0.12, 0.84, 0.045), Vector3(0.0, 0.42, 0.0), metal, Vector3(0.0, 0.0, TAU * float(blade_index) / 12.0))
+            var blade_pivot := Node3D.new()
+            blade_pivot.rotation.z = TAU * float(blade_index) / 12.0
+            fan.add_child(blade_pivot)
+            _box(blade_pivot, Vector3(0.12, 0.84, 0.045), Vector3(0.0, 0.42, 0.0), metal)
         fan_nodes.append(fan)
 
     # Hinged flap and aileron segments; animation is driven by the flight controls.
@@ -131,8 +134,8 @@ func _build_aircraft() -> void:
     for side in [-1.0, 1.0]:
         _cylinder(gear_group, 0.13, 1.72, Vector3(side * 5.0, -1.16, 1.5), metal)
         _cylinder(gear_group, 0.59, 0.30, Vector3(side * 5.0, -2.10, 1.5), rubber, Vector3(0.0, 0.0, PI / 2.0))
-    _cylinder(gear_group, 0.12, 1.28, Vector3(0.0, -1.04, -12.6), metal)
-    _cylinder(gear_group, 0.43, 0.25, Vector3(0.0, -1.82, -12.6), rubber, Vector3(0.0, 0.0, PI / 2.0))
+    _cylinder(gear_group, 0.12, 2.0, Vector3(0.0, -1.24, -12.6), metal)
+    _cylinder(gear_group, 0.43, 0.25, Vector3(0.0, -2.26, -12.6), rubber, Vector3(0.0, 0.0, PI / 2.0))
 
     # Navigation and anti-collision lights.
     _sphere(self, Vector3(-17.7, 0.28, -2.8), Vector3(0.15, 0.15, 0.15), teal)

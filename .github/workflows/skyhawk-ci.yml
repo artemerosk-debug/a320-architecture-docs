@@ -38,8 +38,8 @@ jobs:
             exit 1
           }
           echo "$output"
-          if grep -q "ERROR:" <<< "$output"; then
-            echo "Godot reported project or script errors."
+          if grep -Eq "ERROR:|WARNING:" <<< "$output"; then
+            echo "Godot reported project, script, or warning output."
             exit 1
           fi
 
@@ -52,6 +52,6 @@ jobs:
           }
           echo "$output"
           if grep -q "ERROR:" <<< "$output"; then
-            echo "Godot reported runtime errors."
+            echo "Godot reported runtime errors or warnings."
             exit 1
           fi

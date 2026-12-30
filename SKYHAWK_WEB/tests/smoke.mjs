@@ -6,8 +6,8 @@ import { join } from 'node:path';
 import { chromium } from 'playwright';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const moduleSource = html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1];
-assert.ok(moduleSource, 'module script is present');
+const moduleSource = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+assert.ok(moduleSource, 'browser script is present');
 const syntaxFile = join(tmpdir(), 'skyhawk-browser-module.mjs');
 writeFileSync(syntaxFile, moduleSource);
 

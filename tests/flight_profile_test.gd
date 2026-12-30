@@ -1,0 +1,61 @@
+extends SceneTree
+
+const FlightDynamics = preload("res://scripts/flight_dynamics.gd")
+
+func _initialize() -> void:
+    var sim = FlightDynamics.new()
+    sim.reset("runway")
+    var controls := {
+        "roll": 0.0,
+        "pitch": 0.0,
+        "rudder": 0.0,
+        "throttle": 1.0,
+        "brake": false,
+        "assist": true
+    }
+
+    var takeoff_seen := false
+    for step_index in range(120 * 60):
+        if sim.airspeed > 48.0:
+            controls["pitch"] = 0.14
+        sim.step(1.0 / 120.0, controls)
+        if sim.crashed:
+            push_error("Crash during takeoff: " + sim.phase)
+            quit(1)
+            return
+        if not sim.on_ground:
+            takeoff_seen = true
+            break
+
+    if not takeoff_seen:
+        push_error("No liftoff in 60 seconds.")
+        quit(1)
+        return
+
+    print("PROFILE: liftoff IAS %.1f kt / AoA %.1f deg / lift %.1f kN" % [
+        sim.indicated_airspeed,
+        sim.angle_of_attack_degrees,
+        sim.lift_newtons / 1000.0
+    ])
+
+    controls["pitch"] = 0.0
+    for second in range(1, 21):
+        for step_index in range(120):
+            sim.step(1.0 / 120.0, controls)
+            if sim.crashed:
+                break
+        print("T+%02d IAS %.1f kt ALT %.1f m VS %.1f m/s P %.1f B %.1f AoA %.1f Lift %.1f kN Phase %s" % [
+            second,
+            sim.indicated_airspeed,
+            sim.position.y,
+            sim.velocity.y,
+            sim.pitch_degrees,
+            sim.bank_degrees,
+            sim.angle_of_attack_degrees,
+            sim.lift_newtons / 1000.0,
+            sim.phase
+        ])
+        if sim.crashed:
+            break
+
+    quit(0)

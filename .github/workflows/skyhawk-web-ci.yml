@@ -36,10 +36,10 @@ jobs:
           node --input-type=module -e '
             import { readFileSync, writeFileSync } from "node:fs";
             const html = readFileSync("SKYHAWK_WEB/index.html", "utf8");
-            const start = html.indexOf('<script type="module">');
-            const end = html.indexOf('</script>', start);
+            const start = html.indexOf("<script type=\"module\">");
+            const end = html.indexOf("</script>", start);
             if (start < 0 || end < 0) throw new Error("Missing browser module");
-            const code = html.slice(start + '<script type="module">'.length, end);
+            const code = html.slice(start + "<script type=\"module\">".length, end);
             writeFileSync("/tmp/skyhawk.mjs", code);
           '
           node --check /tmp/skyhawk.mjs
@@ -49,5 +49,5 @@ jobs:
 
       - name: Verify the browser-hosted build through the public CDN
         env:
-          SKYHAWK_URL: https://cdn.jsdelivr.net/gh/artemerosk-debug/a320-architecture-docs@\${{ github.sha }}/SKYHAWK_WEB/index.html
+          SKYHAWK_URL: https://cdn.jsdelivr.net/gh/artemerosk-debug/a320-architecture-docs@${{ github.sha }}/SKYHAWK_WEB/index.html
         run: node SKYHAWK_WEB/tests/smoke.mjs

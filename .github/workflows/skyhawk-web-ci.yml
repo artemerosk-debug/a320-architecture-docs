@@ -31,7 +31,7 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Check browser module syntax
+      - name: Check browser script syntax
         run: |
           node --input-type=module <<'NODE'
           import { readFileSync, writeFileSync } from "node:fs";
@@ -49,5 +49,5 @@ jobs:
 
       - name: Verify the browser-hosted build through the public CDN
         env:
-          SKYHAWK_URL: https://raw.githack.com/artemerosk-debug/a320-architecture-docs/${{ github.sha }}/SKYHAWK_WEB/index.html
+          SKYHAWK_URL: https://htmlpreview.github.io/?https://raw.githubusercontent.com/artemerosk-debug/a320-architecture-docs/${{ github.sha }}/SKYHAWK_WEB/index.html
         run: node SKYHAWK_WEB/tests/smoke.mjs

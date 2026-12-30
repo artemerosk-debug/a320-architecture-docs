@@ -26,3 +26,6 @@ jobs:
       - name: Launch main scene headlessly
         run: |
           "$GODOT_BIN" --headless --path . --quit-after 120
+      - name: Run sustained flight profile diagnostic
+        run: |
+          "$GODOT_BIN" --headless --path . --script res://tests/flight_profile_test.gd

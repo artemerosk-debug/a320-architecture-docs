@@ -21,6 +21,9 @@ var vertical_speed: float = 0.0
 var indicated_g: float = 1.0
 
 var _previous_vertical_speed: float = 0.0
+var _last_gear_down := true
+var _gear_colliders: Array[CollisionShape3D] = []
+var _gear_visuals: Array[MeshInstance3D] = []
 var _camera_pivot: Node3D
 var _visual_root: Node3D
 
@@ -30,12 +33,23 @@ func _ready() -> void:
 	linear_damp = 0.015
 	angular_damp = 1.35
 	can_sleep = false
+	var surface_material := PhysicsMaterial.new()
+	surface_material.friction = 1.15
+	surface_material.bounce = 0.0
+	physics_material_override = surface_material
 	continuous_cd = true
 	contact_monitor = true
 	max_contacts_reported = 8
 	_build_aircraft()
 
 func _physics_process(delta: float) -> void:
+	if gear_down != _last_gear_down:
+		for collider in _gear_colliders:
+			collider.disabled = not gear_down
+		for visual in _gear_visuals:
+			visual.visible = gear_down
+		_last_gear_down = gear_down
+
 	var local_velocity := global_basis.inverse() * linear_velocity
 	airspeed = linear_velocity.length()
 	vertical_speed = linear_velocity.y
@@ -66,22 +80,19 @@ func _physics_process(delta: float) -> void:
 	var local_torque := Vector3(pitch_torque, -yaw_torque, -roll_torque)
 	apply_torque(global_basis * local_torque)
 
-	if gear_down and global_position.y < 3.2 and airspeed > 3.0:
-		apply_central_force(Vector3.UP * minf((3.2 - global_position.y) * 28000.0, 65000.0))
-		if brakes:
-			apply_central_force(-linear_velocity.normalized() * 9000.0)
+	if gear_down and brakes and get_contact_count() > 0:
+		var ground_velocity := Vector3(linear_velocity.x, 0.0, linear_velocity.z)
+		if ground_velocity.length() > 0.5:
+			apply_central_force(-ground_velocity.normalized() * 9000.0)
 
 	if delta > 0.0:
 		indicated_g = clampf((vertical_speed - _previous_vertical_speed) / (9.81 * delta) + 1.0, -2.0, 5.0)
 	_previous_vertical_speed = vertical_speed
 
 func _build_aircraft() -> void:
-	var collider := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(9.2, 1.25, 10.5)
-	collider.shape = shape
-	collider.position = Vector3(0.0, 0.0, 0.0)
-	add_child(collider)
+	_add_body_collider(Vector3(1.05, 0.95, 9.2), Vector3(0.0, 0.0, 0.0))
+	_add_body_collider(Vector3(14.8, 0.24, 2.15), Vector3(0.0, -0.04, -0.2))
+	_add_body_collider(Vector3(5.0, 0.18, 1.0), Vector3(0.0, 0.36, 4.0))
 
 	_visual_root = Node3D.new()
 	_visual_root.name = "AircraftVisual"
@@ -107,7 +118,24 @@ func _build_aircraft() -> void:
 	_add_gear(Vector3(3.0, -0.85, 1.1))
 	_add_gear(Vector3(0.0, -0.75, -4.1))
 
+func _add_body_collider(dimensions: Vector3, pos: Vector3) -> void:
+	var collider := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = dimensions
+	collider.shape = shape
+	collider.position = pos
+	add_child(collider)
+
 func _add_gear(pos: Vector3) -> void:
+	var wheel_collider := CollisionShape3D.new()
+	var wheel_shape := SphereShape3D.new()
+	wheel_shape.radius = 0.34
+	wheel_collider.shape = wheel_shape
+	wheel_collider.position = pos
+	wheel_collider.disabled = not gear_down
+	add_child(wheel_collider)
+	_gear_colliders.append(wheel_collider)
+
 	var wheel := MeshInstance3D.new()
 	var mesh := CylinderMesh.new()
 	mesh.top_radius = 0.34
@@ -116,8 +144,10 @@ func _add_gear(pos: Vector3) -> void:
 	wheel.mesh = mesh
 	wheel.position = pos
 	wheel.rotation_degrees.z = 90.0
+	wheel.visible = gear_down
 	wheel.material_override = _material(Color(0.035, 0.04, 0.045), 0.9, 0.0)
 	_visual_root.add_child(wheel)
+	_gear_visuals.append(wheel)
 
 func _add_box(label: String, pos: Vector3, size: Vector3, mat: Material) -> void:
 	var node := MeshInstance3D.new()

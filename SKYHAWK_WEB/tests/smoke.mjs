@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { chromium } from 'playwright';
+
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const moduleSource = html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1];
+assert.ok(moduleSource, 'module script is present');
+const syntaxFile = join(tmpdir(), 'skyhawk-browser-module.mjs');
+writeFileSync(syntaxFile, moduleSource);
+
+const server = createServer((req, res) => {
+  if (req.url === '/' || req.url === '/index.html') {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    res.end(html);
+  } else {
+    res.writeHead(404);
+    res.end('not found');
+  }
+});
+await new Promise(resolve => server.listen(4173, '127.0.0.1', resolve));
+
+const browser = await chromium.launch({
+  headless: true,
+  args: [
+    '--enable-webgl',
+    '--ignore-gpu-blocklist',
+    '--use-gl=angle',
+    '--use-angle=swiftshader',
+    '--enable-unsafe-swiftshader'
+  ]
+});
+
+try {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+
+  const response = await page.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded' });
+  assert.equal(response.status(), 200, 'game page responds');
+  await page.waitForFunction(() => window.__SKYHAWK_READY__ === true, { timeout: 45000 });
+
+  let state = await page.evaluate(() => window.__SKYHAWK__.getState());
+  assert.equal(state.renderer, '188', 'pinned Three.js version loads');
+  assert.equal(state.running, false, 'game opens at the launch screen');
+  assert.ok(await page.locator('#world').count(), 'WebGL canvas exists');
+
+  await page.locator('#primary').click();
+  await page.waitForFunction(() => window.__SKYHAWK__.getState().running === true);
+  await page.evaluate(() => window.__SKYHAWK__.setControls({ throttle: 1, pitch: 0.35 }));
+  await page.waitForTimeout(2400);
+
+  state = await page.evaluate(() => window.__SKYHAWK__.getState());
+  assert.ok(state.airspeed > 5, 'throttle creates forward airspeed');
+  assert.ok(state.position[2] < 400, 'aircraft advances down the runway');
+  assert.ok(state.running, 'flight remains active during takeoff roll');
+
+  await page.evaluate(() => window.__SKYHAWK__.toggleGear());
+  state = await page.evaluate(() => window.__SKYHAWK__.getState());
+  assert.equal(state.gearDown, false, 'landing gear control responds');
+  await page.evaluate(() => window.__SKYHAWK__.toggleGear());
+  await page.evaluate(() => window.__SKYHAWK__.toggleFlaps());
+  state = await page.evaluate(() => window.__SKYHAWK__.getState());
+  assert.equal(state.gearDown, true, 'landing gear can be extended again');
+  assert.equal(state.flaps, 0.5, 'flaps cycle to takeoff setting');
+
+  await page.setViewportSize({ width: 412, height: 915 });
+  await page.waitForTimeout(200);
+  const controlBounds = await page.locator('#stick').evaluate(el => {
+    const r = el.getBoundingClientRect();
+    return { left: r.left, right: r.right, bottom: r.bottom, width: r.width };
+  });
+  assert.ok(controlBounds.left >= 0 && controlBounds.right <= 412, 'touch stick fits a narrow mobile viewport');
+  assert.ok(controlBounds.width >= 95, 'touch stick remains usable on a phone');
+
+  assert.deepEqual(errors, [], 'browser emitted no JavaScript or console errors');
+  console.log('SKYHAWK BROWSER SMOKE TEST: passed');
+  console.log('Verified: WebGL startup, pinned renderer, launch screen, throttle acceleration, aircraft movement, landing gear, flaps, phone viewport, no browser errors.');
+} finally {
+  await browser.close();
+  await new Promise(resolve => server.close(resolve));
+}

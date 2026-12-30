@@ -1,5 +1,6 @@
 name: SKYHAWK Godot validation
 # Headless validation includes flight-model and landing-gear integration tests.
+# Integration test toggles the same HUD state consumed by the live scene.
 
 on:
   push:

@@ -39,11 +39,21 @@ func _initialize() -> void:
     ])
 
     controls["pitch"] = 0.0
+    var minimum_altitude := sim.position.y
+    var maximum_altitude := sim.position.y
+    var minimum_ias := sim.indicated_airspeed
+    var maximum_ias := sim.indicated_airspeed
     for second in range(1, 21):
         for step_index in range(120):
             sim.step(1.0 / 120.0, controls)
             if sim.crashed:
-                break
+                push_error("Aircraft crashed in the first 20 seconds of flight: " + sim.phase)
+                quit(1)
+                return
+        minimum_altitude = minf(minimum_altitude, sim.position.y)
+        maximum_altitude = maxf(maximum_altitude, sim.position.y)
+        minimum_ias = minf(minimum_ias, sim.indicated_airspeed)
+        maximum_ias = maxf(maximum_ias, sim.indicated_airspeed)
         print("T+%02d IAS %.1f kt ALT %.1f m VS %.1f m/s P %.1f B %.1f AoA %.1f Lift %.1f kN Phase %s" % [
             second,
             sim.indicated_airspeed,
@@ -55,7 +65,26 @@ func _initialize() -> void:
             sim.lift_newtons / 1000.0,
             sim.phase
         ])
-        if sim.crashed:
-            break
 
+    if sim.on_ground:
+        push_error("Aircraft returned to the runway during the first 20 seconds after takeoff.")
+        quit(1)
+        return
+    if sim.position.y < 35.0:
+        push_error("Aircraft failed to establish a safe climb after takeoff.")
+        quit(1)
+        return
+    if sim.stall_warning:
+        push_error("Aircraft remained in stall warning after the initial climb.")
+        quit(1)
+        return
+    if sim.indicated_airspeed < 135.0:
+        push_error("Aircraft lost excessive airspeed during the initial climb.")
+        quit(1)
+        return
+
+    print("PASS: sustained climb for 20 seconds, altitude %.1f m, IAS %.1f kt." % [
+        sim.position.y,
+        sim.indicated_airspeed
+    ])
     quit(0)

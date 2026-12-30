@@ -166,9 +166,10 @@ func step(delta: float, controls: Dictionary) -> void:
             if on_ground:
                 effective_elevator = clampf(-pitch_angle * 1.1 - angular_velocity.x * 0.5, -0.25, 0.25)
             else:
-                var target_cl := (MASS * G * 1.10) / maxf(dynamic_pressure * WING_AREA, 2000.0)
+                var target_cl := (MASS * G * 1.08) / maxf(dynamic_pressure * WING_AREA, 2000.0)
                 var target_alpha := clampf((target_cl - 0.20 - 0.90 * flap_fraction) / 5.2, deg_to_rad(1.5), deg_to_rad(13.0))
-                effective_elevator = clampf((target_alpha - alpha) * 1.6 - angular_velocity.x * 0.6, -0.35, 0.35)
+                var trim_elevator := target_alpha * 1.125
+                effective_elevator = clampf(trim_elevator + (target_alpha - alpha) * 1.8 - angular_velocity.x * 0.52, -0.35, 0.45)
 
     var safe_speed := maxf(speed, 22.0)
     var pitch_moment_coefficient := -0.72 * alpha + 0.64 * effective_elevator - 4.8 * angular_velocity.x * MEAN_CHORD / (2.0 * safe_speed)
@@ -210,7 +211,7 @@ func step(delta: float, controls: Dictionary) -> void:
 
 func _update_ground_contact(lift_world: Vector3, speed: float, dt: float) -> void:
     if on_ground:
-        if lift_world.y > MASS * G * 0.985 and speed >= TAKEOFF_SPEED:
+        if lift_world.y > MASS * G * 1.02 and speed >= TAKEOFF_SPEED:
             on_ground = false
             phase = "LIFTOFF"
             return

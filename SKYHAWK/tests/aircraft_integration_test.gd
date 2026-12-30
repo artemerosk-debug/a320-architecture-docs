@@ -23,6 +23,9 @@ func _run() -> void:
 		quit(1)
 		return
 
+	var hud := instance.get_node("HUD").get_child(2) as SkyhawkMobileHUD
+	_check(hud != null, "touch HUD is created")
+
 	var gear_colliders: Array = aircraft.get("_gear_colliders")
 	var gear_visuals: Array = aircraft.get("_gear_visuals")
 	_check(gear_colliders.size() == 3, "three landing gear collision shapes exist")
@@ -33,6 +36,7 @@ func _run() -> void:
 		deployed = deployed and not collider.disabled
 	_check(deployed, "landing gear starts deployed")
 
+	hud.gear_is_down = false
 	aircraft.gear_down = false
 	await physics_frame
 	await physics_frame
@@ -44,6 +48,7 @@ func _run() -> void:
 		hidden = hidden and not visual.visible
 	_check(retracted and hidden, "gear retraction disables collision and hides wheels")
 
+	hud.gear_is_down = true
 	aircraft.gear_down = true
 	await physics_frame
 	await physics_frame
@@ -62,7 +67,7 @@ func _run() -> void:
 		push_error("Aircraft integration tests failed: %d" % failures)
 		quit(1)
 	else:
-		print("SKYHAWK AIRCRAFT INTEGRATION: all 8 checks passed")
+		print("SKYHAWK AIRCRAFT INTEGRATION: all 9 checks passed")
 		quit(0)
 
 func _check(condition: bool, label: String) -> void:

@@ -70,7 +70,7 @@ try {
   assert.ok(await gameFrame.locator('#world').count(), 'WebGL canvas exists');
 
   await gameFrame.locator('#primary').click();
-  await page.waitForFunction(() => window.__SKYHAWK__.getState().running === true);
+  await gameFrame.waitForFunction(() => window.__SKYHAWK__.getState().running === true);
   await gameFrame.evaluate(() => window.__SKYHAWK__.setControls({ throttle: 1, pitch: 0.35 }));
   await page.waitForTimeout(2400);
 

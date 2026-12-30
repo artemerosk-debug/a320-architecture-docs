@@ -46,3 +46,8 @@ jobs:
 
       - name: Run 3D browser and mobile-control tests
         run: node SKYHAWK_WEB/tests/smoke.mjs
+
+      - name: Verify the browser-hosted build through the public CDN
+        env:
+          SKYHAWK_URL: https://cdn.jsdelivr.net/gh/artemerosk-debug/a320-architecture-docs@\${{ github.sha }}/SKYHAWK_WEB/index.html
+        run: node SKYHAWK_WEB/tests/smoke.mjs

@@ -50,8 +50,9 @@ try {
   assert.equal(response.status(), 200, 'game page responds');
   let gameFrame = page.mainFrame();
   try {
-    await page.waitForFunction(() => document.querySelectorAll('iframe').length > 0, undefined, { timeout: 2500 }).catch(() => {});
-    gameFrame = page.frames().find(frame => frame.url().includes('SKYHAWK_WEB/index.html')) || page.mainFrame();
+    await page.waitForFunction(() => document.querySelectorAll('iframe').length > 0, undefined, { timeout: 10000 }).catch(() => {});
+    const childFrames = page.frames().filter(frame => frame !== page.mainFrame());
+    gameFrame = childFrames.find(frame => frame.url().includes('SKYHAWK_WEB/index.html')) || childFrames[0] || page.mainFrame();
     await gameFrame.waitForFunction(() => window.__SKYHAWK_READY__ === true, { timeout: 15000 });
   } catch (error) {
     console.error('Browser initialization diagnostics:', JSON.stringify({

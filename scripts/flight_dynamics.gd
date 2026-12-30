@@ -82,8 +82,19 @@ func reset(mode: String = "runway") -> void:
         throttle = 0.55
         engine_spool = 1.0
         flaps_degrees = 0
+        gear_down = false
         on_ground = false
         phase = "AIRBORNE"
+    elif mode == "approach":
+        position = Vector3(0.0, 330.0, -9500.0)
+        attitude = Quaternion(Vector3.UP, PI) * Quaternion(Vector3.RIGHT, deg_to_rad(6.0))
+        velocity = Vector3(0.0, -2.5, 70.0)
+        throttle = 0.23
+        engine_spool = 1.0
+        flaps_degrees = 30
+        gear_down = true
+        on_ground = false
+        phase = "APPROACH"
 
     _update_telemetry()
 
@@ -213,7 +224,7 @@ func step(delta: float, controls: Dictionary) -> void:
 
 func _update_ground_contact(lift_world: Vector3, speed: float, dt: float) -> void:
     if on_ground:
-        if lift_world.y > MASS * G * 1.02 and speed >= TAKEOFF_SPEED:
+        if lift_world.y > MASS * G * 1.02 and speed >= TAKEOFF_SPEED and throttle >= 0.65:
             on_ground = false
             phase = "LIFTOFF"
             return

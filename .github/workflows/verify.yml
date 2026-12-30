@@ -37,3 +37,6 @@ jobs:
       - name: Run mobile multitouch input test
         run: |
           "$GODOT_BIN" --headless --path . --script res://tests/touch_input_test.gd
+      - name: Run landing and braking test
+        run: |
+          "$GODOT_BIN" --headless --path . --script res://tests/landing_test.gd

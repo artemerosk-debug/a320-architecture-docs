@@ -25,7 +25,12 @@ jobs:
           "$GODOT_BIN" --headless --path . --script res://tests/flight_smoke_test.gd
       - name: Launch main scene headlessly
         run: |
-          "$GODOT_BIN" --headless --path . --quit-after 120
+          set -euo pipefail
+          "$GODOT_BIN" --headless --path . --quit-after 120 2>&1 | tee "$RUNNER_TEMP/skyhawk-scene.log"
+          if grep -E "SCRIPT ERROR:|ERROR:" "$RUNNER_TEMP/skyhawk-scene.log"; then
+            echo "Godot scene emitted script or runtime errors."
+            exit 1
+          fi
       - name: Run sustained flight profile diagnostic
         run: |
           "$GODOT_BIN" --headless --path . --script res://tests/flight_profile_test.gd

@@ -147,21 +147,21 @@ func _build_aircraft() -> void:
         for window_index in range(12):
             var window_z := -8.0 + float(window_index) * 1.55
             _sphere(self, Vector3(side * 1.62, 0.48, window_z), Vector3(0.07, 0.12, 0.17), glass)
-        _box(Vector3(0.045, 0.075, 19.0), teal, self, Vector3(side * 1.66, 0.02, 1.2))
+        _box(self, Vector3(0.045, 0.075, 19.0), Vector3(side * 1.66, 0.02, 1.2), teal)
 
     # A basic but visible instrument panel behind the forward glazing.
-    _box(Vector3(3.25, 0.92, 0.42), belly, self, Vector3(0.0, 0.24, -8.55))
+    _box(self, Vector3(3.25, 0.92, 0.42), Vector3(0.0, 0.24, -8.55), belly)
     var display_blue := _mat(Color(0.018, 0.21, 0.27), 0.22, 0.22)
     var display_green := _mat(Color(0.035, 0.25, 0.19), 0.18, 0.26)
     var display_glow := _mat(Color(0.10, 0.56, 0.62), 0.08, 0.24)
     for display_index in range(3):
         var display_x := -1.05 + float(display_index) * 1.05
         var display_material: Material = display_blue if display_index != 1 else display_green
-        _box(Vector3(0.82, 0.52, 0.055), display_material, self, Vector3(display_x, 0.34, -8.30))
-        _box(Vector3(0.68, 0.035, 0.025), display_glow, self, Vector3(display_x, 0.10, -8.265))
-    _box(Vector3(0.94, 0.28, 1.08), belly, self, Vector3(0.0, -0.02, -6.95))
+        _box(self, Vector3(0.82, 0.52, 0.055), Vector3(display_x, 0.34, -8.30), display_material)
+        _box(self, Vector3(0.68, 0.035, 0.025), Vector3(display_x, 0.10, -8.265), display_glow)
+    _box(self, Vector3(0.94, 0.28, 1.08), Vector3(0.0, -0.02, -6.95), belly)
     _cylinder(self, 0.07, 0.62, Vector3(0.0, 0.45, -6.58), metal)
-    _box(Vector3(0.58, 0.09, 0.10), navy, self, Vector3(0.0, 0.76, -6.58))
+    _box(self, Vector3(0.58, 0.09, 0.10), Vector3(0.0, 0.76, -6.58), navy)
 
 
     # Main wing and lower aerodynamic fairing.

@@ -3,7 +3,7 @@ extends SceneTree
 const FlightDynamics = preload("res://scripts/flight_dynamics.gd")
 
 func _initialize() -> void:
-    var sim = FlightDynamics.new()
+    var sim: FlightDynamics = FlightDynamics.new()
     sim.reset("runway")
     var controls := {
         "roll": 0.0,
@@ -39,10 +39,10 @@ func _initialize() -> void:
     ])
 
     controls["pitch"] = 0.0
-    var minimum_altitude := sim.position.y
-    var maximum_altitude := sim.position.y
-    var minimum_ias := sim.indicated_airspeed
-    var maximum_ias := sim.indicated_airspeed
+    var minimum_altitude: float = sim.position.y
+    var maximum_altitude: float = sim.position.y
+    var minimum_ias: float = sim.indicated_airspeed
+    var maximum_ias: float = sim.indicated_airspeed
     for second in range(1, 21):
         for step_index in range(120):
             sim.step(1.0 / 120.0, controls)
@@ -70,6 +70,9 @@ func _initialize() -> void:
         push_error("Aircraft returned to the runway during the first 20 seconds after takeoff.")
         quit(1)
         return
+    print("PROFILE SUMMARY: altitude %.1f..%.1f m, IAS %.1f..%.1f kt" % [
+        minimum_altitude, maximum_altitude, minimum_ias, maximum_ias
+    ])
     if sim.position.y < 35.0:
         push_error("Aircraft failed to establish a safe climb after takeoff.")
         quit(1)

@@ -48,34 +48,38 @@ try {
 
   const response = await page.goto(targetUrl || 'http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded' });
   assert.equal(response.status(), 200, 'game page responds');
+  let gameFrame = page.mainFrame();
   try {
-    await page.waitForFunction(() => window.__SKYHAWK_READY__ === true, { timeout: 15000 });
+    await page.waitForFunction(() => document.querySelectorAll('iframe').length > 0, { timeout: 2500 }).catch(() => {});
+    gameFrame = page.frames().find(frame => frame.url().includes('SKYHAWK_WEB/index.html')) || page.mainFrame();
+    await gameFrame.waitForFunction(() => window.__SKYHAWK_READY__ === true, { timeout: 15000 });
   } catch (error) {
     console.error('Browser initialization diagnostics:', JSON.stringify({
       url: page.url(),
       title: await page.title(),
-      text: (await page.locator('body').innerText()).slice(0, 1200),
+      frames: page.frames().map(frame => frame.url()),
+      text: (await gameFrame.locator('body').innerText().catch(() => '')).slice(0, 1200),
       errors
     }, null, 2));
     throw error;
   }
 
-  let state = await page.evaluate(() => window.__SKYHAWK__.getState());
+  let state = await gameFrame.evaluate(() => window.__SKYHAWK__.getState());
   assert.equal(state.renderer, '188', 'pinned Three.js version loads');
   assert.equal(state.running, false, 'game opens at the launch screen');
-  assert.ok(await page.locator('#world').count(), 'WebGL canvas exists');
+  assert.ok(await gameFrame.locator('#world').count(), 'WebGL canvas exists');
 
-  await page.locator('#primary').click();
+  await gameFrame.locator('#primary').click();
   await page.waitForFunction(() => window.__SKYHAWK__.getState().running === true);
-  await page.evaluate(() => window.__SKYHAWK__.setControls({ throttle: 1, pitch: 0.35 }));
+  await gameFrame.evaluate(() => window.__SKYHAWK__.setControls({ throttle: 1, pitch: 0.35 }));
   await page.waitForTimeout(2400);
 
-  state = await page.evaluate(() => window.__SKYHAWK__.getState());
+  state = await gameFrame.evaluate(() => window.__SKYHAWK__.getState());
   assert.ok(state.airspeed > 5, 'throttle creates forward airspeed');
   assert.ok(state.position[2] < 400, 'aircraft advances down the runway');
   assert.ok(state.running, 'flight remains active during takeoff roll');
 
-  const gearToggle = await page.evaluate(() => {
+  const gearToggle = await gameFrame.evaluate(() => {
     window.__SKYHAWK__.toggleGear();
     const retracted = window.__SKYHAWK__.getState().gearDown === false;
     window.__SKYHAWK__.toggleGear();
@@ -84,14 +88,14 @@ try {
   assert.equal(gearToggle.retracted, true, 'landing gear retracts');
   assert.equal(gearToggle.extended, true, 'landing gear extends again');
 
-  await page.evaluate(() => window.__SKYHAWK__.toggleFlaps());
-  state = await page.evaluate(() => window.__SKYHAWK__.getState());
+  await gameFrame.evaluate(() => window.__SKYHAWK__.toggleFlaps());
+  state = await gameFrame.evaluate(() => window.__SKYHAWK__.getState());
   assert.equal(state.gearDown, true, 'landing gear can be extended again');
   assert.equal(state.flaps, 0.5, 'flaps cycle to takeoff setting');
 
   await page.setViewportSize({ width: 412, height: 915 });
   await page.waitForTimeout(200);
-  const controlBounds = await page.locator('#stick').evaluate(el => {
+  const controlBounds = await gameFrame.locator('#stick').evaluate(el => {
     const r = el.getBoundingClientRect();
     return { left: r.left, right: r.right, bottom: r.bottom, width: r.width };
   });

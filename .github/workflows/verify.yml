@@ -34,3 +34,6 @@ jobs:
       - name: Run sustained flight profile diagnostic
         run: |
           "$GODOT_BIN" --headless --path . --script res://tests/flight_profile_test.gd
+      - name: Run mobile multitouch input test
+        run: |
+          "$GODOT_BIN" --headless --path . --script res://tests/touch_input_test.gd

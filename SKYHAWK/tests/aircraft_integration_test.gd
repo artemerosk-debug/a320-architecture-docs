@@ -60,7 +60,7 @@ func _run() -> void:
 		push_error("Aircraft integration tests failed: %d" % failures)
 		quit(1)
 	else:
-		print("SKYHAWK AIRCRAFT INTEGRATION: all 7 checks passed")
+		print("SKYHAWK AIRCRAFT INTEGRATION: all 8 checks passed")
 		quit(0)
 
 func _check(condition: bool, label: String) -> void:

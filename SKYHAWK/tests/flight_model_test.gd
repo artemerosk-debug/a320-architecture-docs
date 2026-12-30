@@ -26,7 +26,7 @@ func _initialize() -> void:
 		push_error("Flight model tests failed: %d" % failures)
 		quit(1)
 	else:
-		print("SKYHAWK FLIGHT MODEL: all 9 checks passed")
+		print("SKYHAWK FLIGHT MODEL: all 10 checks passed")
 		quit(0)
 
 func _check(condition: bool, label: String) -> void:

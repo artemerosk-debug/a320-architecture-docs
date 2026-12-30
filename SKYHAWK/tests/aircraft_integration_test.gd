@@ -35,6 +35,7 @@ func _run() -> void:
 
 	aircraft.gear_down = false
 	await physics_frame
+	await physics_frame
 	var retracted := true
 	for collider in gear_colliders:
 		retracted = retracted and collider.disabled
@@ -44,6 +45,7 @@ func _run() -> void:
 	_check(retracted and hidden, "gear retraction disables collision and hides wheels")
 
 	aircraft.gear_down = true
+	await physics_frame
 	await physics_frame
 	var restored := true
 	for collider in gear_colliders:

@@ -37,14 +37,28 @@ const browser = await chromium.launch({
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', error => errors.push('PAGE ERROR: ' + error.message));
+  page.on('requestfailed', request => errors.push('REQUEST FAILED: ' + request.url() + ' :: ' + (request.failure()?.errorText || 'unknown')));
+  page.on('response', response => {
+    if (response.status() >= 400) errors.push('HTTP ' + response.status() + ': ' + response.url());
+  });
   page.on('console', message => {
-    if (message.type() === 'error') errors.push(message.text());
+    if (message.type() === 'error') errors.push('CONSOLE ERROR: ' + message.text());
   });
 
   const response = await page.goto(targetUrl || 'http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded' });
   assert.equal(response.status(), 200, 'game page responds');
-  await page.waitForFunction(() => window.__SKYHAWK_READY__ === true, { timeout: 45000 });
+  try {
+    await page.waitForFunction(() => window.__SKYHAWK_READY__ === true, { timeout: 15000 });
+  } catch (error) {
+    console.error('Browser initialization diagnostics:', JSON.stringify({
+      url: page.url(),
+      title: await page.title(),
+      text: (await page.locator('body').innerText()).slice(0, 1200),
+      errors
+    }, null, 2));
+    throw error;
+  }
 
   let state = await page.evaluate(() => window.__SKYHAWK__.getState());
   assert.equal(state.renderer, '188', 'pinned Three.js version loads');

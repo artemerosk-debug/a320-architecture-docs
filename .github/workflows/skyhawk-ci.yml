@@ -33,11 +33,25 @@ jobs:
       - name: Import and parse project
         shell: bash
         run: |
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
-            --headless --editor --path SKYHAWK --quit
+          output=$(/tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --editor --path SKYHAWK --quit 2>&1) || {
+            echo "$output"
+            exit 1
+          }
+          echo "$output"
+          if grep -q "ERROR:" <<< "$output"; then
+            echo "Godot reported project or script errors."
+            exit 1
+          fi
 
       - name: Launch simulation headlessly
         shell: bash
         run: |
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
-            --headless --path SKYHAWK --quit-after 180
+          output=$(/tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path SKYHAWK --quit-after 180 2>&1) || {
+            echo "$output"
+            exit 1
+          }
+          echo "$output"
+          if grep -q "ERROR:" <<< "$output"; then
+            echo "Godot reported runtime errors."
+            exit 1
+          fi

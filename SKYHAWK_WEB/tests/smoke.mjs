@@ -11,7 +11,8 @@ assert.ok(moduleSource, 'module script is present');
 const syntaxFile = join(tmpdir(), 'skyhawk-browser-module.mjs');
 writeFileSync(syntaxFile, moduleSource);
 
-const server = createServer((req, res) => {
+const targetUrl = process.env.SKYHAWK_URL;
+const server = targetUrl ? null : createServer((req, res) => {
   if (req.url === '/' || req.url === '/index.html') {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
     res.end(html);
@@ -20,7 +21,7 @@ const server = createServer((req, res) => {
     res.end('not found');
   }
 });
-await new Promise(resolve => server.listen(4173, '127.0.0.1', resolve));
+if (server) await new Promise(resolve => server.listen(4173, '127.0.0.1', resolve));
 
 const browser = await chromium.launch({
   headless: true,
@@ -41,7 +42,7 @@ try {
     if (message.type() === 'error') errors.push(message.text());
   });
 
-  const response = await page.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded' });
+  const response = await page.goto(targetUrl || 'http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded' });
   assert.equal(response.status(), 200, 'game page responds');
   await page.waitForFunction(() => window.__SKYHAWK_READY__ === true, { timeout: 45000 });
 
@@ -88,5 +89,5 @@ try {
   console.log('Verified: WebGL startup, pinned renderer, launch screen, throttle acceleration, aircraft movement, landing gear, flaps, phone viewport, no browser errors.');
 } finally {
   await browser.close();
-  await new Promise(resolve => server.close(resolve));
+  if (server) await new Promise(resolve => server.close(resolve));
 }

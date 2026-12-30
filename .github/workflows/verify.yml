@@ -18,8 +18,11 @@ jobs:
           echo "GODOT_BIN=$BIN" >> "$GITHUB_ENV"
           "$BIN" --version
       - name: Import and parse Godot project
-        run: "$GODOT_BIN" --headless --path . --editor --quit
+        run: |
+          "$GODOT_BIN" --headless --path . --editor --quit
       - name: Run flight model smoke test
-        run: "$GODOT_BIN" --headless --path . --script res://tests/flight_smoke_test.gd
+        run: |
+          "$GODOT_BIN" --headless --path . --script res://tests/flight_smoke_test.gd
       - name: Launch main scene headlessly
-        run: "$GODOT_BIN" --headless --path . --quit-after 120
+        run: |
+          "$GODOT_BIN" --headless --path . --quit-after 120

@@ -60,10 +60,15 @@ try {
   assert.ok(state.position[2] < 400, 'aircraft advances down the runway');
   assert.ok(state.running, 'flight remains active during takeoff roll');
 
-  await page.evaluate(() => window.__SKYHAWK__.toggleGear());
-  state = await page.evaluate(() => window.__SKYHAWK__.getState());
-  assert.equal(state.gearDown, false, 'landing gear control responds');
-  await page.evaluate(() => window.__SKYHAWK__.toggleGear());
+  const gearToggle = await page.evaluate(() => {
+    window.__SKYHAWK__.toggleGear();
+    const retracted = window.__SKYHAWK__.getState().gearDown === false;
+    window.__SKYHAWK__.toggleGear();
+    return { retracted, extended: window.__SKYHAWK__.getState().gearDown };
+  });
+  assert.equal(gearToggle.retracted, true, 'landing gear retracts');
+  assert.equal(gearToggle.extended, true, 'landing gear extends again');
+
   await page.evaluate(() => window.__SKYHAWK__.toggleFlaps());
   state = await page.evaluate(() => window.__SKYHAWK__.getState());
   assert.equal(state.gearDown, true, 'landing gear can be extended again');
